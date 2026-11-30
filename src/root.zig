@@ -12,23 +12,28 @@ pub const Tree = std.AutoHashMap(usize, std.ArrayList(usize));
 
 pub fn generateCollatzBranches(allocator: std.mem.Allocator, tree: *Tree, N: usize) !void {
     // 1 to N-1
-    for (1..(N + 1) / 2) |x_count| {
+    for (0..(N + 1) / 2) |x_count| {
         const x = 2 * x_count + 1;
+        std.debug.print("\nX {} -> ", .{x});
         try tree.put(x, .empty);
         // depth m to double odd root by
         for (0..std.math.log2_int(usize, N / x) + 1) |m| {
-            try tree.getEntry(x).?.value_ptr.append(allocator, x * std.math.pow(usize, 2, m));
+            const it = x * std.math.pow(usize, 2, m);
+            try tree.getEntry(x).?.value_ptr.append(allocator, it);
+            std.debug.print("{} ", .{it});
         }
     }
     // all odd numbers from 3 to N
     for (0..(N - 1) / 2) |x_count| {
         var x = 2 * x_count + 3;
+        std.debug.print("\n{}:\n", .{x});
         while (x != 1) {
             const b = 3 * x + 1;
             // largest power of 2 dividing b
             const m = b & (~b + 1);
             const y = b / m;
             const yKey = tree.getEntry(y);
+            std.debug.print("\tx={}, y={}, b={} ", .{ x, y, b });
             if (yKey) |y_ntry| {
                 var b_not_exists = true;
                 for (y_ntry.value_ptr.items) |y_iteys| {
@@ -38,9 +43,11 @@ pub fn generateCollatzBranches(allocator: std.mem.Allocator, tree: *Tree, N: usi
                     }
                 }
                 if (b_not_exists) {
+                    std.debug.print("(b not found)", .{});
                     var power = std.math.pow(usize, 2, y_ntry.value_ptr.items.len);
                     while (y * power <= b) {
                         try y_ntry.value_ptr.append(allocator, y * power);
+                        std.debug.print(" {}", .{y * power});
                         power = power * 2;
                     }
                 } else {
@@ -49,11 +56,15 @@ pub fn generateCollatzBranches(allocator: std.mem.Allocator, tree: *Tree, N: usi
             } else {
                 var power: usize = 1;
                 var y_ntry = try tree.getOrPutValue(y, .empty);
+                std.debug.print("(?added", .{});
                 while (y * power <= b) {
                     try y_ntry.value_ptr.append(allocator, y * power);
+                    std.debug.print(" {}", .{y * power});
                     power = power * 2;
                 }
+                std.debug.print(")", .{});
             }
+            std.debug.print("\n", .{});
             x = y;
         }
     }
