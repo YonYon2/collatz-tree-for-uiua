@@ -48,7 +48,7 @@ pub fn generateCollatzBranches(allocator: std.mem.Allocator, tree: *Tree, edges:
             if (branch_entry.found_existing) {
                 branch_entry.value_ptr.append(allocator, index);
             } else {
-                branch_entry.value_ptr.* = .initCapacity(allocator, if (yKey) |yE| yE.?.value_ptr.items.len else );
+                branch_entry.value_ptr.* = .initCapacity(allocator, if (yKey) |yE| yE.?.value_ptr.items.len else index);
             }
             // try edges.put(y, .{ .next = x, .index = std.math.log2_int(usize, m) });
             // std.debug.print("\tx={}, y={}, b={} ", .{ x, y, b });
