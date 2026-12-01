@@ -5,7 +5,7 @@ pub fn main(init: std.process.Init) !void {
     // Prints to stderr, unbuffered, ignoring potential errors.
     std.debug.print("All your {s} are belong to us.\n", .{"codebase"});
     // upper bound N
-    const upper_bound: usize = 1_0;
+    const upper_bound: usize = 1_00;
     const allocator = init.arena.allocator();
     var edges = collatz_tree.Edges.init(allocator);
     defer {
@@ -34,7 +34,7 @@ pub fn main(init: std.process.Init) !void {
     //     std.debug.print("\n", .{});
     // }
     // if it runs, a graph of the collatz tree should be able to be displayed using edges
-    try collatz_tree.buildCollatzSubtreeEdges(&edges, tree);
+    // try collatz_tree.buildCollatzSubtreeEdges(&edges, tree);
 
     // var ed_it = edges.iterator();
     // while (ed_it.next()) |entry| {
