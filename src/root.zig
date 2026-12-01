@@ -9,6 +9,7 @@ pub const Edge = struct {
 
 pub const Edges = std.AutoHashMap(usize, usize);
 pub const Tree = std.AutoHashMap(usize, std.ArrayList(usize));
+
 // for binary search
 const S = struct {
     fn ordUSZ(context: usize, item: usize) std.math.Order {
@@ -16,7 +17,7 @@ const S = struct {
     }
 };
 
-pub fn generateCollatzBranches(allocator: std.mem.Allocator, tree: *Tree, edges: *Edges, N: usize) !void {
+pub fn generateCollatzBranches(allocator: std.mem.Allocator, tree: *Tree, edges: *Tree, N: usize) !void {
     // 1 to N-1
     var x_count: usize = 1;
     while (x_count < N) : (x_count += 2) {
@@ -41,8 +42,15 @@ pub fn generateCollatzBranches(allocator: std.mem.Allocator, tree: *Tree, edges:
             const m = b & (~b + 1);
             const y = b / m;
             const yKey = tree.getEntry(y);
-            // add branch as edge
-            try edges.put(b, x);
+            // key is predecessor's odd root (y), value is struct with next odd root (x) and its index in doubling sequence
+            const index: usize = std.math.log2_int(usize, m);
+            const branch_entry = try edges.getOrPut(y);
+            if (branch_entry.found_existing) {
+                branch_entry.value_ptr.append(allocator, index);
+            } else {
+                branch_entry.value_ptr.* = .initCapacity(allocator, if (yKey) |yE| yE.?.value_ptr.items.len else );
+            }
+            // try edges.put(y, .{ .next = x, .index = std.math.log2_int(usize, m) });
             // std.debug.print("\tx={}, y={}, b={} ", .{ x, y, b });
             if (yKey) |y_ntry| {
                 const b_exists = std.sort.binarySearch(usize, tree.get(y).?.items, b, S.ordUSZ);
