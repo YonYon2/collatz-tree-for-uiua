@@ -4,9 +4,13 @@ const collatz_tree = @import("collatz_tree_for_uiua");
 pub fn main(init: std.process.Init) !void {
     // Prints to stderr, unbuffered, ignoring potential errors.
     std.debug.print("All your {s} are belong to us.\n", .{"codebase"});
-    // upper bound N
-    const upper_bound: usize = 1_00;
     const allocator = init.arena.allocator();
+    // upper bound N
+    const args = try init.minimal.args.toSlice(allocator);
+    // for (args) |arg| {
+    //     std.log.info("arg: {s}", .{arg});
+    // }
+    const upper_bound = if (args.len > 1) std.fmt.parseUnsigned(usize, args[1], 10) catch 100 else 100;
     var edges = collatz_tree.Edges.init(allocator);
     defer {
         // var edges_val_it = edges.valueIterator();
@@ -23,7 +27,7 @@ pub fn main(init: std.process.Init) !void {
         }
         tree.deinit();
     }
-    try collatz_tree.generateCollatzBranches(allocator, &tree, upper_bound);
+    try collatz_tree.generateCollatzBranches(allocator, &tree, &edges, upper_bound);
     std.debug.print("cap: {}\n", .{tree.capacity()});
     // var tree_it = tree.iterator();
     // while (tree_it.next()) |entry| {
@@ -33,6 +37,7 @@ pub fn main(init: std.process.Init) !void {
     //     }
     //     std.debug.print("\n", .{});
     // }
+
     // if it runs, a graph of the collatz tree should be able to be displayed using edges
     // try collatz_tree.buildCollatzSubtreeEdges(&edges, tree);
 

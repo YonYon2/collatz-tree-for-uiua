@@ -16,10 +16,11 @@ const S = struct {
     }
 };
 
-pub fn generateCollatzBranches(allocator: std.mem.Allocator, tree: *Tree, N: usize) !void {
+pub fn generateCollatzBranches(allocator: std.mem.Allocator, tree: *Tree, edges: *Edges, N: usize) !void {
     // 1 to N-1
-    for (0..(N + 1) / 2) |x_count| {
-        const x = 2 * x_count + 1;
+    var x_count: usize = 1;
+    while (x_count < N) : (x_count += 2) {
+        const x = x_count;
         // std.debug.print("\nX {} -> ", .{x});
         try tree.put(x, .empty);
         // depth m to double odd root by
@@ -30,26 +31,29 @@ pub fn generateCollatzBranches(allocator: std.mem.Allocator, tree: *Tree, N: usi
         }
     }
     // all odd numbers from 3 to N
-    for (0..(N - 1) / 2) |x_count| {
-        var x = 2 * x_count + 3;
-        std.debug.print("\n{}:\n", .{x});
+    x_count = 3;
+    while (x_count <= N) : (x_count += 2) {
+        var x = x_count;
+        // std.debug.print("\n{}:\n", .{x});
         while (x != 1) {
             const b = 3 * x + 1;
             // largest power of 2 dividing b
             const m = b & (~b + 1);
             const y = b / m;
             const yKey = tree.getEntry(y);
-            std.debug.print("\tx={}, y={}, b={} ", .{ x, y, b });
+            // add branch as edge
+            try edges.put(b, x);
+            // std.debug.print("\tx={}, y={}, b={} ", .{ x, y, b });
             if (yKey) |y_ntry| {
                 const b_exists = std.sort.binarySearch(usize, tree.get(y).?.items, b, S.ordUSZ);
                 if (b_exists) |_| {
                     break;
                 } else {
-                    std.debug.print("(b not found)", .{});
+                    // std.debug.print("(b not found)", .{});
                     var power = std.math.pow(usize, 2, y_ntry.value_ptr.items.len);
                     while (y * power <= b) {
                         try y_ntry.value_ptr.append(allocator, y * power);
-                        std.debug.print(" {}", .{y * power});
+                        // std.debug.print(" {}", .{y * power});
                         power = power * 2;
                     }
                 }
@@ -64,7 +68,7 @@ pub fn generateCollatzBranches(allocator: std.mem.Allocator, tree: *Tree, N: usi
                 }
                 // std.debug.print(")", .{});
             }
-            std.debug.print("\n", .{});
+            // std.debug.print("\n", .{});
             x = y;
         }
     }
@@ -97,6 +101,7 @@ pub fn buildCollatzSubtreeEdges(edges: *Edges, tree: Tree) !void {
         const y = b / m;
         // i = index of b in tree[y]
         // const i: usize = std.mem.find(usize, tree.get(y).?.items, &[1]usize{b}).?;
+        // in copying what algorithm 6 does, I realize this is pretty pointless
         const i = std.sort.binarySearch(usize, tree.get(y).?.items, b, S.ordUSZ).?;
         try edges.put(tree.get(y).?.items[i], tree.get(x).?.items[0]);
         // try edges.append(allocator, .{ .v1 = tree.get(x).?.items[0], .v0 = tree.get(y).?.items[i] });
