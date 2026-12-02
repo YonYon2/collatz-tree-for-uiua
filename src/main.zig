@@ -40,7 +40,8 @@ pub fn main(init: std.process.Init) !void {
         curr_dist = info.v1;
         const root_info = tree.get(current_odd_root).?;
         for (root_info.forks.items) |f| {
-            try branch_queue.pushBack(allocator, .{ .v0 = (root_info.seq.items[f] - 1) / 3, .v1 = curr_dist + f + 1 });
+            const next_branch = collatz_tree.Edge{ .v0 = (root_info.seq.items[f] - 1) / 3, .v1 = curr_dist + f + 1 };
+            try branch_queue.pushBack(allocator, next_branch);
         }
         curr_dist += root_info.seq.items.len;
         max_dist = @max(max_dist, curr_dist);
