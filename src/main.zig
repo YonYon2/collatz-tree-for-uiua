@@ -22,22 +22,6 @@ pub fn main(init: std.process.Init) !void {
     }
     try collatz_tree.generateCollatzBranches(allocator, &tree, upper_bound);
     std.debug.print("cap: {}\n", .{tree.capacity()});
-    // var tree_it = tree.iterator();
-    // while (tree_it.next()) |entry| {
-    //     std.debug.print("{}", .{entry.value_ptr.items[0]});
-    //     for (entry.value_ptr.items[1..]) |i| {
-    //         std.debug.print("-{}", .{i});
-    //     }
-    //     std.debug.print("\n", .{});
-    // }
-
-    // if it runs, a graph of the collatz tree should be able to be displayed using edges
-    // try collatz_tree.buildCollatzSubtreeEdges(&edges, tree);
-
-    // var ed_it = edges.iterator();
-    // while (ed_it.next()) |entry| {
-    //     std.debug.print("{}->{}\n", .{ entry.key_ptr.*, entry.value_ptr.* });
-    // }
 
     // depth first search to display edges length-wise (longer = deeper)
     var branch_queue = std.Deque(collatz_tree.Edge).empty;
@@ -54,23 +38,12 @@ pub fn main(init: std.process.Init) !void {
         const info = branch_queue.popFront().?;
         current_odd_root = info.v0;
         curr_dist = info.v1;
-        var last_is_leaf = true;
-        var last_key: usize = 0;
-        const doubling_list = tree.get(current_odd_root).?.seq.items;
-        for (doubling_list, 0..) |i, count| {
-            if (std.mem.findScalar(usize, tree.get(current_odd_root).?.forks.items, count)) |_| {
-                try branch_queue.pushBack(allocator, .{ .v0 = (i - 1) / 3, .v1 = curr_dist + 1 });
-                if (count == doubling_list.len - 1) {
-                    last_is_leaf = false;
-                }
-            }
-            last_key = i;
-            max_dist = @max(max_dist, curr_dist);
-            curr_dist += 1;
+        const root_info = tree.get(current_odd_root).?;
+        for (root_info.forks.items) |f| {
+            try branch_queue.pushBack(allocator, .{ .v0 = (root_info.seq.items[f] - 1) / 3, .v1 = curr_dist + f + 1 });
         }
-        if (last_is_leaf) {
-            std.debug.print("{} (depth {})\r", .{ last_key, curr_dist - 1 });
-        }
+        curr_dist += root_info.seq.items.len;
+        max_dist = @max(max_dist, curr_dist);
         run = branch_queue.len > 0;
     }
     std.debug.print("\nmax depth: {}\n", .{max_dist});
