@@ -7,8 +7,13 @@ pub const Edge = struct {
     v1: usize = 0,
 };
 
+const Root = struct {
+    seq: std.ArrayList(usize) = .empty,
+    forks: std.ArrayList(usize) = .empty,
+};
+
 pub const Edges = std.AutoHashMap(usize, usize);
-pub const Tree = std.AutoHashMap(usize, std.ArrayList(usize));
+pub const Tree = std.AutoHashMap(usize, Root);
 
 // for binary search
 const S = struct {
@@ -17,17 +22,17 @@ const S = struct {
     }
 };
 
-pub fn generateCollatzBranches(allocator: std.mem.Allocator, tree: *Tree, edges: *Tree, N: usize) !void {
+pub fn generateCollatzBranches(allocator: std.mem.Allocator, tree: *Tree, N: usize) !void {
     // 1 to N-1
     var x_count: usize = 1;
     while (x_count < N) : (x_count += 2) {
         const x = x_count;
         // std.debug.print("\nX {} -> ", .{x});
-        try tree.put(x, .empty);
+        try tree.put(x, .{});
         // depth m to double odd root by
         for (0..std.math.log2_int(usize, N / x) + 1) |m| {
             const it = x * std.math.pow(usize, 2, m);
-            try tree.getEntry(x).?.value_ptr.append(allocator, it);
+            try tree.getEntry(x).?.value_ptr.seq.append(allocator, it);
             // std.debug.print("{} ", .{it});
         }
     }
@@ -42,35 +47,36 @@ pub fn generateCollatzBranches(allocator: std.mem.Allocator, tree: *Tree, edges:
             const m = b & (~b + 1);
             const y = b / m;
             const yKey = tree.getEntry(y);
-            // key is predecessor's odd root (y), value is struct with next odd root (x) and its index in doubling sequence
             const index: usize = std.math.log2_int(usize, m);
-            const branch_entry = try edges.getOrPut(y);
-            if (branch_entry.found_existing) {
-                branch_entry.value_ptr.append(allocator, index);
-            } else {
-                branch_entry.value_ptr.* = .initCapacity(allocator, if (yKey) |yE| yE.?.value_ptr.items.len else index);
-            }
+            // key is predecessor's odd root (y), value is struct with next odd root (x) and its index in doubling sequence
+            // yKey.?.value_ptr.forks.ensureTotalCapacity(allocator, )
+            // defer {
+            //     yKey.?.value_ptr.forks.append(allocator, index) catch break;
+            // }
             // try edges.put(y, .{ .next = x, .index = std.math.log2_int(usize, m) });
             // std.debug.print("\tx={}, y={}, b={} ", .{ x, y, b });
             if (yKey) |y_ntry| {
-                const b_exists = std.sort.binarySearch(usize, tree.get(y).?.items, b, S.ordUSZ);
+                try y_ntry.value_ptr.forks.append(allocator, index);
+                const b_exists = std.sort.binarySearch(usize, tree.get(y).?.seq.items, b, S.ordUSZ);
                 if (b_exists) |_| {
                     break;
                 } else {
                     // std.debug.print("(b not found)", .{});
-                    var power = std.math.pow(usize, 2, y_ntry.value_ptr.items.len);
+                    var power = std.math.pow(usize, 2, y_ntry.value_ptr.seq.items.len);
                     while (y * power <= b) {
-                        try y_ntry.value_ptr.append(allocator, y * power);
+                        try y_ntry.value_ptr.seq.append(allocator, y * power);
                         // std.debug.print(" {}", .{y * power});
                         power = power * 2;
                     }
                 }
             } else {
+                // std.debug.print("this fucking happens {}.\n", .{y});
                 var power: usize = 1;
-                var y_ntry = try tree.getOrPutValue(y, .empty);
+                var y_ntry = try tree.getOrPutValue(y, .{});
+                try y_ntry.value_ptr.forks.append(allocator, index);
                 // std.debug.print("(?added", .{});
                 while (y * power <= b) {
-                    try y_ntry.value_ptr.append(allocator, y * power);
+                    try y_ntry.value_ptr.seq.append(allocator, y * power);
                     // std.debug.print(" {}", .{y * power});
                     power = power * 2;
                 }
@@ -81,49 +87,3 @@ pub fn generateCollatzBranches(allocator: std.mem.Allocator, tree: *Tree, edges:
         }
     }
 }
-
-// creates a list of edges where a . `edges` are empty before function call
-pub fn buildCollatzSubtreeEdges(edges: *Edges, tree: Tree) !void {
-    var tree_it = tree.iterator();
-    // going to ignore the doubling branches
-    // while (tree_it.next()) |branch| {
-    //     if (branch.value_ptr.items.len > 1) {
-    //         for (1..branch.value_ptr.items.len) |i| {
-    //             // used to be (child, parent)
-    //             try edges.put(branch.value_ptr.items[i - 1], branch.value_ptr.items[i]);
-    //             // try edges.append(allocator, .{ .v1 = branch.value_ptr.items[i], .v0 = branch.value_ptr.items[i - 1] });
-    //         }
-    //     }
-    //     // } else {
-    //     //     std.debug.print("{} is alone\n", .{branch.key_ptr.*});
-    //     //     try edges.put(branch.key_ptr.*, branch.key_ptr.*);
-    //     // }
-    // }
-
-    // restart iterator
-    tree_it = tree.iterator();
-    while (tree_it.next()) |branch| {
-        const x = branch.key_ptr.*;
-        const b = 3 * x + 1;
-        const m = b & (~b + 1);
-        const y = b / m;
-        // i = index of b in tree[y]
-        // const i: usize = std.mem.find(usize, tree.get(y).?.items, &[1]usize{b}).?;
-        // in copying what algorithm 6 does, I realize this is pretty pointless
-        const i = std.sort.binarySearch(usize, tree.get(y).?.items, b, S.ordUSZ).?;
-        try edges.put(tree.get(y).?.items[i], tree.get(x).?.items[0]);
-        // try edges.append(allocator, .{ .v1 = tree.get(x).?.items[0], .v0 = tree.get(y).?.items[i] });
-    }
-    // add trivial cycle
-    try edges.put(4, 1);
-    // try edges.append(allocator, .{ .v1 = 1, .v0 = 4 });
-}
-
-/// new method after realizing buildCollatzSubtreeEdges is not entirely neccessary, it just puts the branch in a list of edges.
-/// tree: dictionary with odd roots 1-N, each with its doubling sequence eitehr up to N or to a branching number (ex. for N=10, 1 is first doubled up to 8, but 16 is needed to branch to 3, so it is included)
-/// if y exists
-///     if b not found
-///         keep doubling till b is included
-/// else
-///
-const p = 0;

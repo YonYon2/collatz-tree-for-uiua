@@ -11,23 +11,16 @@ pub fn main(init: std.process.Init) !void {
     //     std.log.info("arg: {s}", .{arg});
     // }
     const upper_bound = if (args.len > 1) std.fmt.parseUnsigned(usize, args[1], 10) catch 100 else 100;
-    var edges = collatz_tree.Edges.init(allocator);
-    defer {
-        // var edges_val_it = edges.valueIterator();
-        // while (edges_val_it.next()) |val| {
-
-        // }
-        edges.deinit();
-    }
     var tree = collatz_tree.Tree.init(allocator);
     defer {
         var tree_values_it = tree.valueIterator();
         while (tree_values_it.next()) |val| {
-            val.deinit(allocator);
+            val.seq.deinit(allocator);
+            val.forks.deinit(allocator);
         }
         tree.deinit();
     }
-    try collatz_tree.generateCollatzBranches(allocator, &tree, &edges, upper_bound);
+    try collatz_tree.generateCollatzBranches(allocator, &tree, upper_bound);
     std.debug.print("cap: {}\n", .{tree.capacity()});
     // var tree_it = tree.iterator();
     // while (tree_it.next()) |entry| {
@@ -63,10 +56,10 @@ pub fn main(init: std.process.Init) !void {
         curr_dist = info.v1;
         var last_is_leaf = true;
         var last_key: usize = 0;
-        const doubling_list = tree.get(current_odd_root).?.items;
+        const doubling_list = tree.get(current_odd_root).?.seq.items;
         for (doubling_list, 0..) |i, count| {
-            if (i != 4 and edges.contains(i)) {
-                try branch_queue.pushBack(allocator, .{ .v0 = edges.get(i).?, .v1 = curr_dist + 1 });
+            if (std.mem.findScalar(usize, tree.get(current_odd_root).?.forks.items, count)) |_| {
+                try branch_queue.pushBack(allocator, .{ .v0 = (i - 1) / 3, .v1 = curr_dist + 1 });
                 if (count == doubling_list.len - 1) {
                     last_is_leaf = false;
                 }
