@@ -14,6 +14,8 @@ const Root = struct {
 
 pub const Edges = std.AutoHashMap(usize, usize);
 pub const Tree = std.AutoHashMap(usize, Root);
+// keys are odd roots, values are arrays: first element represents the depth of each odd root, past that is every odd root branch that appears for N
+pub const BranchCounts = std.AutoHashMap(usize, std.ArrayList(usize));
 
 // for binary search
 const S = struct {
@@ -61,13 +63,11 @@ pub fn generateCollatzBranches(allocator: std.mem.Allocator, tree: *Tree, N: usi
             const y = b / m;
             const yKey = tree.getEntry(y);
             const index: usize = std.math.log2_int(usize, m);
-            // key is predecessor's odd root (y), value is struct with next odd root (x) and its index in doubling sequence
-            // yKey.?.value_ptr.forks.ensureTotalCapacity(allocator, )
-            // defer {
-            //     yKey.?.value_ptr.forks.append(allocator, index) catch break;
-            // }
-            // try edges.put(y, .{ .next = x, .index = std.math.log2_int(usize, m) });
-            // std.debug.print("\tx={}, y={}, b={} ", .{ x, y, b });
+            // starting index for appearing branches based on the odd root (mod 6) [once it starts, each second index is another branch that satisfies 6k+10]
+            // 0, 3 -> none
+            // 4 -> 0
+            // 2, 5 -> 1
+            // 1 -> 2
             if (yKey) |y_ntry| {
                 try insertSetSorted(allocator, usize, &y_ntry.value_ptr.forks, index);
                 const b_exists = std.sort.binarySearch(usize, tree.get(y).?.seq.items, b, S.ordUSZ);
@@ -99,14 +99,4 @@ pub fn generateCollatzBranches(allocator: std.mem.Allocator, tree: *Tree, N: usi
             x = y;
         }
     }
-}
-
-test "insert values without repeats" {
-    const bubbles = [_]i16{ 1, 3, 9, -1, 4, 4, 1, -2 };
-    var bubble_list = try std.ArrayList(i16).initCapacity(std.testing.allocator, bubbles.len);
-    defer bubble_list.deinit(std.testing.allocator);
-    for (bubbles) |b| {
-        try insertSetSorted(std.testing.allocator, i16, &bubble_list, b);
-    }
-    std.debug.print("\n{any}\n", .{bubble_list.items});
 }
