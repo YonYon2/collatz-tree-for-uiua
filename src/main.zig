@@ -49,25 +49,3 @@ pub fn main(init: std.process.Init) !void {
     }
     std.debug.print("\nmax depth: {}\n", .{max_dist});
 }
-
-test "number of branches" {
-    const allocator = std.testing.allocator;
-    for (1..6 + 1) |i| {
-        const upper_bound = try std.math.powi(usize, 10, i);
-        var edges = collatz_tree.Edges.empty;
-        defer {
-            edges.deinit(allocator);
-        }
-        var tree = collatz_tree.Tree.init(allocator);
-        defer {
-            var tree_values_it = tree.valueIterator();
-            while (tree_values_it.next()) |val| {
-                val.deinit(allocator);
-            }
-            tree.deinit();
-        }
-        try collatz_tree.generateCollatzBranches(allocator, &tree, upper_bound);
-        try collatz_tree.buildCollatzSubtreeEdges(allocator, &edges, tree);
-        std.debug.print("N={}, |branches|={}\n", .{ upper_bound, edges.items.len });
-    }
-}
