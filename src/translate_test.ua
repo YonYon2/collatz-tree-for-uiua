@@ -34,8 +34,8 @@ IYB ← (
 # 3 can't have any branches )
 Entry ← (
   ⊸≠0⊸◿3
-  ⨬([]
-  | ≡(÷3-1)×⊙≡(˜ⁿ2)⨬(⊙EvenRng|⊙(OddRng-1))=2
+  ⨬(¤◌◌
+  | ˜⊂≡(÷3-1)×⊙≡(˜ⁿ2)⊸⨬(⊙EvenRng|⊙(OddRng-1))=2
   )
   # missing double_seq_len atm
 )
@@ -87,7 +87,8 @@ GenColBranches ← (
 
 # IYB 17
 ⊙(˜∩∘≡/⍚Entry ⍉⊸˜⊟)⤙≡(+1⌊°ₑ₂⤚÷)⊸OddRng˜∘[] 10
-⊓TriRng∧insert
+⊓TriRng(⍜(get1|⍚⍜↻↘₁ 1)∧insert)
+
 # ◌
 # 17
 # (
