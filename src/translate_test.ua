@@ -9,9 +9,8 @@ TriRng ← +3×2⇡⌊÷2-1
 # returns its predecessor root (y) and index in its seq
 YI ← ⊃(÷°⋯)(⊢⊚)⬚0×∩⋯+2°⋯¬ ⊸⊸⋯ +1×3
 
-⊙(˜∩∘≡/⍚(¤◌) ⍉⊸˜⊟)⤙≡(+1⌊°ₑ₂⤚÷)⊸OddRng˜∘[] 1e4
+⊙(˜∩∘≡/⍚(¤◌) ⍉⊸˜⊟)⤙≡(+1⌊°ₑ₂⤚÷)⊸OddRng˜∘[] 1e3
 ⊓TriRng∧insert
-# # ⊓TriRng(⍜(get1|⍚⍜↻↘₁ 1)∧insert)
 
 ∧(◌⍢(
     ◡(has⊙⋅∘)YI      # if y exists in tree
@@ -29,3 +28,14 @@ YI ← ⊃(÷°⋯)(⊢⊚)⬚0×∩⋯+2°⋯¬ ⊸⊸⋯ +1×3
   | ≠1
   )
 )
+
+⤚≡(+1⌊°ₑ₂÷)⊸OddRng 100
+⊃(˜map⊙⋅∘|≡⍚¤⋅∘) ⊃⊛◴
+⊙(˜map⇡⊸⧻)
+# to insert into map: insert <Arr> ⊸⧻ <Map>
+◌◌
+⊸≡⍚⋯⇡1e6
+⤚map
+Key ← □⋯1e5
+
+⊓(⍜now(getKey))(⍜now(⊚⌕Key))
