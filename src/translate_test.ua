@@ -33,10 +33,11 @@ IYB ← (
 # (ex. 3 would be, [3] so seq is 3, 6, 12 and no forks since
 # 3 can't have any branches )
 Entry ← (
-  ⊸≠0⊸◿3
-  ⨬(¤◌◌
-  | ˜⊂≡(÷3-1)×⊙≡(˜ⁿ2)⊸⨬(⊙EvenRng|⊙(OddRng-1))=2
-  )
+  ¤◌
+  # ⊸≠0⊸◿3
+  # ⨬(¤◌◌
+  # | ˜⊂≡(÷3-1)×⊙≡(˜ⁿ2)⊸⨬(⊙EvenRng|⊙(OddRng-1))=2
+  # )
   # missing double_seq_len atm
 )
 
@@ -85,17 +86,39 @@ GenColBranches ← (
 # ≡(÷3-1)
 # ˜⊂
 
-# IYB 17
-⊙(˜∩∘≡/⍚Entry ⍉⊸˜⊟)⤙≡(+1⌊°ₑ₂⤚÷)⊸OddRng˜∘[] 10
-⊓TriRng(⍜(get1|⍚⍜↻↘₁ 1)∧insert)
+YIX ← (
+  +1⊸×3                # b x
+  ⊸⊸⋯                  # ~m b x
+  ⊃(÷°⋯)(⊢⊚)⬚0×∩⋯+2°⋯¬ # y i x
+)
 
-# ◌
-# 17
-# (
-#   ⊃(has⋅⊙⋅∘|⊙⊙⊙∘) IYB
-#   ⨬( # insert y since it is not in there
-#     999
-#   | # if b not in seq, extend seq & forks
-#     100
-#   )
-# )
+⊙(˜∩∘≡/⍚Entry ⍉⊸˜⊟)⤙≡(+1⌊°ₑ₂⤚÷)⊸OddRng˜∘[] 10
+?⊓TriRng∧insert
+# ⊓TriRng(⍜(get1|⍚⍜↻↘₁ 1)∧insert)
+◌
+3
+(
+  YIX        # odd root to check, new seq len, fork to add
+  ◡(has⊙⋅⋅∘) # check for existence
+  ⨬(⟜insert⊙(⊂+1)
+  | ◡(get ⊙⋅⋅∘) # get odd root info
+    ◡(>◇⊢⊙⋅⊙⋅◌) # check if seq len needs to be extended
+    
+    ⨬(◌◌◌
+    | ⊃(⋅⊙⊙⋅◌|◴⍆⊂⊙⋅⋅⊙∘)◇↘₁ # rearrange, insert X into sorted forks
+      ⟜insert⊙(□⊂)         # join new seq len, put in tree, use new y
+    )
+  )
+  # ⊃(has⋅⊙⋅∘|⊙⊙⊙∘) IYB
+  # ◌
+  # ◡(>◇⊢)⊃(get⋅⊙⋅∘|⊙⊙⊙∘)
+  # ◌
+
+  #
+  # ⨬( # insert y since it is not in there
+  # ˜insert⊙⋅⊙⋅∘◡˜Entry+1
+  # | # if b not in seq, extend seq & forks
+  #   1 100
+  # )
+)
+# IYB 3
